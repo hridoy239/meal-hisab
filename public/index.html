@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b32">
+<title>Meal Hisab</title>
+
+<!-- ================= PWA Meta ================= -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meal Hisab">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- ============================================ -->
+
+<style>
+:root{--green:#123b32;--mint:#e8f4ef;--bg:#f5f7f6;--ink:#17231f;--muted:#718078;--line:#e4ebe7;--orange:#e89b42}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,"Noto Sans Bengali",sans-serif;color:var(--ink)}
+header{background:var(--green);color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:21px;font-weight:800}.sub{font-size:12px;opacity:.75}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:-12px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 3px 12px #0d33200a}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:5px}.section-title{font-weight:800;margin:22px 2px 10px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:3}
+.tabs button{border:0;background:white;color:var(--muted);padding:11px 8px 9px;flex:1;max-width:150px;font-size:12px}
+.tabs button.active{color:var(--green);font-weight:800}.tabs span{display:block;font-size:19px;margin-bottom:2px}
+.panel{margin-bottom:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.muted{color:var(--muted);font-size:13px}
+button.primary{background:var(--green);color:white;border:0;border-radius:11px;padding:11px 14px;font-weight:700}
+button.light{background:var(--mint);color:var(--green);border:0;border-radius:10px;padding:9px 12px;font-weight:700}
+button.danger{background:#fff0ed;color:#a43a2b;border:0;border-radius:9px;padding:7px 10px}
+input,select{width:100%;padding:11px;border:1px solid #dce5df;border-radius:10px;font:inherit;background:white;margin:5px 0 10px}
+label{font-size:13px;color:#526159}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.member,.expense{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.member:last-child,.expense:last-child{border:0}.pill{background:var(--mint);color:var(--green);border-radius:20px;padding:4px 9px;font-size:12px}
+.mealrow{display:grid;grid-template-columns:1fr repeat(3,54px);gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mealrow input{width:18px;height:18px;margin:auto}.empty{color:var(--muted);text-align:center;padding:22px}
+.hidden{display:none!important}.total{font-weight:800;color:var(--green)}.notice{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+@media(min-width:600px){.summary{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">🍲 Meal Hisab</div><div class="sub">মেস / হোস্টেল হিসাব ব্যবস্থাপনা</div></div><div class="pill">ডেমো ভার্সন</div></div><div style="margin-top:18px;font-size:14px;opacity:.9">সহজে মিল, বাজার ও সদস্যের হিসাব রাখুন</div></header>
+<main>
+<section id="dashboard">
+<div class="summary">
+<div class="stat"><small>মোট সদস্য</small><strong id="sMembers">0</strong></div>
+<div class="stat"><small>মোট মিল</small><strong id="sMeals">0</strong></div>
+<div class="stat"><small>বাজার খরচ</small><strong id="sCost">৳0</strong></div>
+<div class="stat"><small>মিল রেট</small><strong id="sRate">৳0</strong></div>
+</div>
+<div class="section-title">আজকের মিল</div><div class="panel"><div class="row"><b id="todayLabel"></b><button class="light" onclick="show('meals')">মিল লিখুন</button></div><p class="muted">সদস্যভিত্তিক সকালের নাস্তা, দুপুর ও রাতের মিল চিহ্নিত করুন।</p></div>
+<div class="section-title">দ্রুত কাজ</div><div class="panel row"><button class="light" onclick="show('members')">＋ সদস্য যোগ</button><button class="light" onclick="show('expenses')">＋ বাজার খরচ</button><button class="light" onclick="show('report')">হিসাব দেখুন</button></div>
+</section>
+<section id="members" class="hidden"><div class="section-title">সদস্য ব্যবস্থাপনা</div><div class="panel"><label>সদস্যের নাম</label><input id="mName" placeholder="যেমন: রহিম"><div class="formgrid"><div><label>রুম নম্বর</label><input id="mRoom" placeholder="১০১"></div><div><label>মোবাইল</label><input id="mPhone" placeholder="01XXXXXXXXX"></div></div><label>জমা (টাকা)</label><input id="mDeposit" type="number" min="0" placeholder="0"><button class="primary" onclick="addMember()">সদস্য যোগ করুন</button></div><div class="panel" id="memberList"></div></section>
+<section id="meals" class="hidden"><div class="section-title">দৈনিক মিল</div><div class="panel"><label>তারিখ</label><input id="mealDate" type="date"><div class="row"><span class="muted">প্রতি সদস্যের মিল নির্বাচন করুন</span><button class="light" onclick="allMeals(true)">সব ON</button></div><div class="mealrow" style="font-weight:700"><span>সদস্য</span><span>নাস্তা</span><span>দুপুর</span><span>রাত</span></div><div id="mealList"></div><p class="notice">চেকবক্সে টিক দিলেই তথ্য এই ডিভাইসে সেভ হবে।</p></div></section>
+<section id="expenses" class="hidden"><div class="section-title">বাজার ও অন্যান্য খরচ</div><div class="panel"><label>খরচের বিবরণ</label><input id="eTitle" placeholder="যেমন: চাল, ডাল, তেল"><div class="formgrid"><div><label>খরচের ধরন</label><select id="eType"><option>বাজার</option><option>গ্যাস</option><option>পানি</option><option>WiFi</option><option>বাড়িভাড়া</option><option>অন্যান্য</option></select></div><div><label>টাকার পরিমাণ</label><input id="eAmount" type="number" min="1" placeholder="0"></div></div><label>কে কিনেছেন / দিয়েছেন</label><input id="eBuyer" placeholder="নাম"><button class="primary" onclick="addExpense()">খরচ যোগ করুন</button></div><div class="panel" id="expenseList"></div></section>
+<section id="report" class="hidden"><div class="section-title">মাসিক হিসাবের সারাংশ</div><div class="panel"><div class="row"><span>মোট বাজার খরচ</span><b id="rMarket">৳0</b></div><div class="row"><span>অন্যান্য খরচ</span><b id="rOther">৳0</b></div><div class="row"><span>মোট মিল</span><b id="rMeals">0</b></div><div class="row"><span>প্রতি মিলের রেট</span><b id="rRate">৳0</b></div><p class="notice">প্রাথমিক ডেমো: অন্যান্য খরচ সমানভাবে সদস্যদের মধ্যে ভাগের হিসাব দেখানো হবে।</p></div><div class="section-title">সদস্যভিত্তিক হিসাব</div><div class="panel" id="dues"></div><button class="light" onclick="exportData()">ডেটা JSON ডাউনলোড</button></section>
+</main>
+<nav class="tabs"><button class="active" data-tab="dashboard" onclick="show('dashboard')"><span>⌂</span>হোম</button><button data-tab="members" onclick="show('members')"><span>♙</span>সদস্য</button><button data-tab="meals" onclick="show('meals')"><span>☑</span>মিল</button><button data-tab="expenses" onclick="show('expenses')"><span>৳</span>খরচ</button><button data-tab="report" onclick="show('report')"><span>▤</span>রিপোর্ট</button></nav>
+<script>
+const KEY='mealhisab_v1';let db=JSON.parse(localStorage.getItem(KEY)||'{"members":[],"meals":{},"expenses":[]}');
+const today=new Date().toISOString().slice(0,10);document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'});document.getElementById('mealDate').value=today;
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function money(n){return '৳'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));render()}
+function addMember(){let name=mName.value.trim();if(!name)return alert('সদস্যের নাম লিখুন');db.members.push({id:Date.now(),name,room:mRoom.value,phone:mPhone.value,deposit:+mDeposit.value||0});mName.value=mRoom.value=mPhone.value=mDeposit.value='';save()}
+function addExpense(){let title=eTitle.value.trim(),amount=+eAmount.value;if(!title||amount<=0)return alert('বিবরণ ও সঠিক টাকার পরিমাণ দিন');db.expenses.push({id:Date.now(),title,type:eType.value,amount,buyer:eBuyer.value,date:today});eTitle.value=eAmount.value=eBuyer.value='';save()}
+function mealKey(){return mealDate.value||today}
+function toggleMeal(mid,idx,checked){let k=mealKey();db.meals[k]??={};db.meals[k][mid]??=[false,false,false];db.meals[k][mid][idx]=checked;save()}
+function allMeals(v){db.members.forEach(m=>{db.meals[mealKey()]??={};db.meals[mealKey()][m.id]=[v,v,v]});save()}
+function totals(){let meals=0;Object.values(db.meals).forEach(day=>Object.values(day).forEach(a=>meals+=a.filter(Boolean).length));let market=db.expenses.filter(e=>e.type==='বাজার').reduce((s,e)=>s+e.amount,0),other=db.expenses.filter(e=>e.type!=='বাজার').reduce((s,e)=>s+e.amount,0);return {meals,market,other,rate:meals?market/meals:0}}
+function render(){
+let t=totals();sMembers.textContent=db.members.length;sMeals.textContent=t.meals;sCost.textContent=money(t.market);sRate.textContent=money(t.rate);
+memberList.innerHTML=db.members.length?db.members.map(m=>`<div class="member"><div><b>${esc(m.name)}</b><div class="muted">রুম: ${esc(m.room||'—')} · ${esc(m.phone||'মোবাইল নেই')}</div></div><span class="pill">জমা ${money(m.deposit)}</span></div>`).join(''):'<div class="empty">এখনও কোনো সদস্য যোগ করা হয়নি</div>';
+mealList.innerHTML=db.members.length?db.members.map(m=>{let a=(db.meals[mealKey()]||{})[m.id]||[false,false,false];return `<div class="mealrow"><span>${esc(m.name)}</span>${a.map((v,i)=>`<input type="checkbox" ${v?'checked':''} onchange="toggleMeal(${m.id},${i},this.checked)">`).join('')}</div>`}).join(''):'<div class="empty">আগে সদস্য যোগ করুন</div>';
+expenseList.innerHTML=db.expenses.length?[...db.expenses].reverse().map(e=>`<div class="expense"><div><b>${esc(e.title)}</b><div class="muted">${esc(e.type)} · ${esc(e.buyer||'নাম নেই')}</div></div><b>${money(e.amount)}</b></div>`).join(''):'<div class="empty">এখনও কোনো খরচ যোগ করা হয়নি</div>';
+rMarket.textContent=money(t.market);rOther.textContent=money(t.other);rMeals.textContent=t.meals;rRate.textContent=money(t.rate);
+let extraPer=db.members.length?t.other/db.members.length:0;dues.innerHTML=db.members.length?db.members.map(m=>{let count=0;Object.values(db.meals).forEach(d=>{count+=((d[m.id]||[]).filter(Boolean).length)});let bill=count*t.rate+extraPer;return `<div class="member"><div><b>${esc(m.name)}</b><div class="muted">${count} মিল · অন্যান্য ভাগ ${money(extraPer)}</div></div><div style="text-align:right"><b>${money(bill)}</b><div class="muted">জমা ${money(m.deposit)}</div></div></div>`}).join(''):'<div class="empty">হিসাব দেখতে সদস্য যোগ করুন</div>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meal-hisab-backup.json';a.click();URL.revokeObjectURL(a.href)}
+document.getElementById('mealDate').addEventListener('change',render);
+
+// ================= Service Worker Registration =================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('service-worker.js', { scope: './' })
+      .then((reg) => console.log('✅ Service Worker registered:', reg.scope))
+      .catch((err) => console.error('❌ Service Worker failed:', err));
+  });
+}
+// ===============================================================
+
+render();
+</script>
+</body>
+</html>
