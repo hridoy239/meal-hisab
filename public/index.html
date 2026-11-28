@@ -56,34 +56,73 @@ label{font-size:13px;color:#526159}.formgrid{display:grid;grid-template-columns:
 <div class="section-title">দ্রুত কাজ</div><div class="panel row"><button class="light" onclick="show('members')">＋ সদস্য যোগ</button><button class="light" onclick="show('expenses')">＋ বাজার খরচ</button><button class="light" onclick="show('report')">হিসাব দেখুন</button></div>
 </section>
 <section id="members" class="hidden"><div class="section-title">সদস্য ব্যবস্থাপনা</div><div class="panel"><label>সদস্যের নাম</label><input id="mName" placeholder="যেমন: রহিম"><div class="formgrid"><div><label>রুম নম্বর</label><input id="mRoom" placeholder="১০১"></div><div><label>মোবাইল</label><input id="mPhone" placeholder="01XXXXXXXXX"></div></div><label>জমা (টাকা)</label><input id="mDeposit" type="number" min="0" placeholder="0"><button class="primary" onclick="addMember()">সদস্য যোগ করুন</button></div><div class="panel" id="memberList"></div></section>
-<section id="meals" class="hidden"><div class="section-title">দৈনিক মিল</div><div class="panel"><label>তারিখ</label><input id="mealDate" type="date"><div class="row"><span class="muted">প্রতি সদস্যের মিল নির্বাচন করুন</span><button class="light" onclick="allMeals(true)">সব ON</button></div><div class="mealrow" style="font-weight:700"><span>সদস্য</span><span>নাস্তা</span><span>দুপুর</span><span>রাত</span></div><div id="mealList"></div><p class="notice">চেকবক্সে টিক দিলেই তথ্য এই ডিভাইসে সেভ হবে।</p></div></section>
+<section id="meals" class="hidden"><div class="section-title">দৈনিক মিল</div><div class="panel"><label>তারিখ</label><input id="mealDate" type="date"><div class="row"><span class="muted">প্রতি সদস্যের মিল নির্বাচন করুন</span><button class="light" onclick="allMeals(true)">সব ON</button></div><div class="mealrow" style="font-weight:700"><span>সদস্য</span><span>নাস্তা</span><span>দুপুর</span><span>রাত</span></div><div id="mealList"></div><p class="notice">চেকবক্সে টিক দিলেই তথ্য সার্ভারে সেভ হবে।</p></div></section>
 <section id="expenses" class="hidden"><div class="section-title">বাজার ও অন্যান্য খরচ</div><div class="panel"><label>খরচের বিবরণ</label><input id="eTitle" placeholder="যেমন: চাল, ডাল, তেল"><div class="formgrid"><div><label>খরচের ধরন</label><select id="eType"><option>বাজার</option><option>গ্যাস</option><option>পানি</option><option>WiFi</option><option>বাড়িভাড়া</option><option>অন্যান্য</option></select></div><div><label>টাকার পরিমাণ</label><input id="eAmount" type="number" min="1" placeholder="0"></div></div><label>কে কিনেছেন / দিয়েছেন</label><input id="eBuyer" placeholder="নাম"><button class="primary" onclick="addExpense()">খরচ যোগ করুন</button></div><div class="panel" id="expenseList"></div></section>
 <section id="report" class="hidden"><div class="section-title">মাসিক হিসাবের সারাংশ</div><div class="panel"><div class="row"><span>মোট বাজার খরচ</span><b id="rMarket">৳0</b></div><div class="row"><span>অন্যান্য খরচ</span><b id="rOther">৳0</b></div><div class="row"><span>মোট মিল</span><b id="rMeals">0</b></div><div class="row"><span>প্রতি মিলের রেট</span><b id="rRate">৳0</b></div><p class="notice">প্রাথমিক ডেমো: অন্যান্য খরচ সমানভাবে সদস্যদের মধ্যে ভাগের হিসাব দেখানো হবে।</p></div><div class="section-title">সদস্যভিত্তিক হিসাব</div><div class="panel" id="dues"></div><button class="light" onclick="exportData()">ডেটা JSON ডাউনলোড</button></section>
 </main>
 <nav class="tabs"><button class="active" data-tab="dashboard" onclick="show('dashboard')"><span>⌂</span>হোম</button><button data-tab="members" onclick="show('members')"><span>♙</span>সদস্য</button><button data-tab="meals" onclick="show('meals')"><span>☑</span>মিল</button><button data-tab="expenses" onclick="show('expenses')"><span>৳</span>খরচ</button><button data-tab="report" onclick="show('report')"><span>▤</span>রিপোর্ট</button></nav>
 <script>
-const KEY='mealhisab_v1';let db=JSON.parse(localStorage.getItem(KEY)||'{"members":[],"meals":{},"expenses":[]}');
-const today=new Date().toISOString().slice(0,10);document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'});document.getElementById('mealDate').value=today;
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
-function money(n){return '৳'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
-function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));render()}
-function addMember(){let name=mName.value.trim();if(!name)return alert('সদস্যের নাম লিখুন');db.members.push({id:Date.now(),name,room:mRoom.value,phone:mPhone.value,deposit:+mDeposit.value||0});mName.value=mRoom.value=mPhone.value=mDeposit.value='';save()}
-function addExpense(){let title=eTitle.value.trim(),amount=+eAmount.value;if(!title||amount<=0)return alert('বিবরণ ও সঠিক টাকার পরিমাণ দিন');db.expenses.push({id:Date.now(),title,type:eType.value,amount,buyer:eBuyer.value,date:today});eTitle.value=eAmount.value=eBuyer.value='';save()}
-function mealKey(){return mealDate.value||today}
-function toggleMeal(mid,idx,checked){let k=mealKey();db.meals[k]??={};db.meals[k][mid]??=[false,false,false];db.meals[k][mid][idx]=checked;save()}
-function allMeals(v){db.members.forEach(m=>{db.meals[mealKey()]??={};db.meals[mealKey()][m.id]=[v,v,v]});save()}
-function totals(){let meals=0;Object.values(db.meals).forEach(day=>Object.values(day).forEach(a=>meals+=a.filter(Boolean).length));let market=db.expenses.filter(e=>e.type==='বাজার').reduce((s,e)=>s+e.amount,0),other=db.expenses.filter(e=>e.type!=='বাজার').reduce((s,e)=>s+e.amount,0);return {meals,market,other,rate:meals?market/meals:0}}
-function render(){
-let t=totals();sMembers.textContent=db.members.length;sMeals.textContent=t.meals;sCost.textContent=money(t.market);sRate.textContent=money(t.rate);
-memberList.innerHTML=db.members.length?db.members.map(m=>`<div class="member"><div><b>${esc(m.name)}</b><div class="muted">রুম: ${esc(m.room||'—')} · ${esc(m.phone||'মোবাইল নেই')}</div></div><span class="pill">জমা ${money(m.deposit)}</span></div>`).join(''):'<div class="empty">এখনও কোনো সদস্য যোগ করা হয়নি</div>';
-mealList.innerHTML=db.members.length?db.members.map(m=>{let a=(db.meals[mealKey()]||{})[m.id]||[false,false,false];return `<div class="mealrow"><span>${esc(m.name)}</span>${a.map((v,i)=>`<input type="checkbox" ${v?'checked':''} onchange="toggleMeal(${m.id},${i},this.checked)">`).join('')}</div>`}).join(''):'<div class="empty">আগে সদস্য যোগ করুন</div>';
-expenseList.innerHTML=db.expenses.length?[...db.expenses].reverse().map(e=>`<div class="expense"><div><b>${esc(e.title)}</b><div class="muted">${esc(e.type)} · ${esc(e.buyer||'নাম নেই')}</div></div><b>${money(e.amount)}</b></div>`).join(''):'<div class="empty">এখনও কোনো খরচ যোগ করা হয়নি</div>';
-rMarket.textContent=money(t.market);rOther.textContent=money(t.other);rMeals.textContent=t.meals;rRate.textContent=money(t.rate);
-let extraPer=db.members.length?t.other/db.members.length:0;dues.innerHTML=db.members.length?db.members.map(m=>{let count=0;Object.values(db.meals).forEach(d=>{count+=((d[m.id]||[]).filter(Boolean).length)});let bill=count*t.rate+extraPer;return `<div class="member"><div><b>${esc(m.name)}</b><div class="muted">${count} মিল · অন্যান্য ভাগ ${money(extraPer)}</div></div><div style="text-align:right"><b>${money(bill)}</b><div class="muted">জমা ${money(m.deposit)}</div></div></div>`}).join(''):'<div class="empty">হিসাব দেখতে সদস্য যোগ করুন</div>';
+// ডেটাবেস অবজেক্ট ইনিশিয়ালাইজ (localStorage বাদ দেওয়া হয়েছে)
+let db = { members: [], meals: {}, expenses: [] };
+
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+document.getElementById('mealDate').value = today;
+
+function money(n) { return '৳' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) }
+function show(id) { document.querySelectorAll('main section').forEach(s => s.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === id)); render() }
+function addMember() { let name = mName.value.trim(); if (!name) return alert('সদস্যের নাম লিখুন'); db.members.push({ id: Date.now(), name, room: mRoom.value, phone: mPhone.value, deposit: +mDeposit.value || 0 }); mName.value = mRoom.value = mPhone.value = mDeposit.value = ''; save() }
+function addExpense() { let title = eTitle.value.trim(), amount = +eAmount.value; if (!title || amount <= 0) return alert('বিবরণ ও সঠিক টাকার পরিমাণ দিন'); db.expenses.push({ id: Date.now(), title, type: eType.value, amount, buyer: eBuyer.value, date: today }); eTitle.value = eAmount.value = eBuyer.value = ''; save() }
+function mealKey() { return mealDate.value || today }
+function toggleMeal(mid, idx, checked) { let k = mealKey(); db.meals[k] ??= {}; db.meals[k][mid] ??= [false, false, false]; db.meals[k][mid][idx] = checked; save() }
+function allMeals(v) { db.members.forEach(m => { db.meals[mealKey()] ??= {}; db.meals[mealKey()][m.id] = [v, v, v] }); save() }
+function totals() { let meals = 0; Object.values(db.meals).forEach(day => Object.values(day).forEach(a => meals += a.filter(Boolean).length)); let market = db.expenses.filter(e => e.type === 'বাজার').reduce((s, e) => s + e.amount, 0), other = db.expenses.filter(e => e.type !== 'বাজার').reduce((s, e) => s + e.amount, 0); return { meals, market, other, rate: meals ? market / meals : 0 } }
+
+function render() {
+  let t = totals();
+  sMembers.textContent = db.members.length; sMeals.textContent = t.meals; sCost.textContent = money(t.market); sRate.textContent = money(t.rate);
+  memberList.innerHTML = db.members.length ? db.members.map(m => `<div class="member"><div><b>${esc(m.name)}</b><div class="muted">রুম: ${esc(m.room || '—')} · ${esc(m.phone || 'মোবাইল নেই')}</div></div><span class="pill">জমা ${money(m.deposit)}</span></div>`).join('') : '<div class="empty">এখনও কোনো সদস্য যোগ করা হয়নি</div>';
+  mealList.innerHTML = db.members.length ? db.members.map(m => { let a = (db.meals[mealKey()] || {})[m.id] || [false, false, false]; return `<div class="mealrow"><span>${esc(m.name)}</span>${a.map((v, i) => `<input type="checkbox" ${v ? 'checked' : ''} onchange="toggleMeal(${m.id},${i},this.checked)">`).join('')}</div>` }).join('') : '<div class="empty">আগে সদস্য যোগ করুন</div>';
+  expenseList.innerHTML = db.expenses.length ? [...db.expenses].reverse().map(e => `<div class="expense"><div><b>${esc(e.title)}</b><div class="muted">${esc(e.type)} · ${esc(e.buyer || 'নাম নেই')}</div></div><b>${money(e.amount)}</b></div>`).join('') : '<div class="empty">এখনও কোনো খরচ যোগ করা হয়নি</div>';
+  rMarket.textContent = money(t.market); rOther.textContent = money(t.other); rMeals.textContent = t.meals; rRate.textContent = money(t.rate);
+  let extraPer = db.members.length ? t.other / db.members.length : 0; dues.innerHTML = db.members.length ? db.members.map(m => { let count = 0; Object.values(db.meals).forEach(d => { count += ((d[m.id] || []).filter(Boolean).length) }); let bill = count * t.rate + extraPer; return `<div class="member"><div><b>${esc(m.name)}</b><div class="muted">${count} মিল · অন্যান্য ভাগ ${money(extraPer)}</div></div><div style="text-align:right"><b>${money(bill)}</b><div class="muted">জমা ${money(m.deposit)}</div></div></div>` }).join('') : '<div class="empty">হিসাব দেখতে সদস্য যোগ করুন</div>';
 }
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meal-hisab-backup.json';a.click();URL.revokeObjectURL(a.href)}
-document.getElementById('mealDate').addEventListener('change',render);
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+function exportData() { let blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'meal-hisab-backup.json'; a.click(); URL.revokeObjectURL(a.href) }
+document.getElementById('mealDate').addEventListener('change', render);
+
+// ================= API Integration (MongoDB) =================
+
+// সার্ভার থেকে ডেটা লোড করা
+async function loadData() {
+  try {
+    // cache: 'no-store' নিশ্চিত করবে ব্রাউজার যেন পুরনো ডেটা ক্যাশ না করে
+    const res = await fetch('/api/data', { cache: 'no-store' });
+    const data = await res.json();
+    if (data && (data.members || data.meals || data.expenses)) {
+      db = data;
+    }
+  } catch (err) {
+    console.error('❌ Failed to load data:', err);
+  }
+  render();
+}
+
+// সার্ভারে ডেটা সেভ করা
+async function save() {
+  render(); // UI সাথে সাথে আপডেট হবে
+  try {
+    await fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(db)
+    });
+  } catch (err) {
+    console.error('❌ Failed to save data:', err);
+    alert('সার্ভারে ডেটা সেভ করা যায়নি! ইন্টারনেট চেক করুন।');
+  }
+}
 
 // ================= Service Worker Registration =================
 if ('serviceWorker' in navigator) {
@@ -96,7 +135,8 @@ if ('serviceWorker' in navigator) {
 }
 // ===============================================================
 
-render();
+// পেজ লোড হলে সার্ভার থেকে ডেটা নিয়ে আসবে
+loadData();
 </script>
 </body>
 </html>
