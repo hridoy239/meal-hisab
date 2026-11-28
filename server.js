@@ -1,36 +1,63 @@
+require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const { MongoClient, ServerApiVersion } = require('mongodb');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Static files with proper headers
-app.use(
-  express.static(path.join(__dirname, 'public'), {
-    extensions: ['html'],
-    setHeaders: (res, filePath) => {
-      // Service worker must never be cached
-      if (filePath.endsWith('service-worker.js')) {
-        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        res.setHeader('Service-Worker-Allowed', '/');
-      }
-    }
-  })
-);
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', app: 'meal-hisab', time: new Date().toISOString() });
+const uri = process.env.MONGODB_URI;
+let db;
+
+const client = new MongoClient(uri, {
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: true,
+    deprecationErrors: true,
+  }
 });
 
-// Future: add API routes here, e.g.
-// app.use('/api/members', require('./routes/members'));
+async function connectDB() {
+  try {
+    await client.connect();
+    db = client.db('mealhisab'); // ডেটাবেসের নাম
+    console.log('✅ Connected to MongoDB Atlas');
+  } catch (err) {
+    console.error('❌ MongoDB connection error:', err);
+  }
+}
+connectDB();
 
-// SPA fallback — serve index.html for any unknown route
+// API এন্ডপয়েন্ট
+app.get('/api/data', async (req, res) => {
+  try {
+    const doc = await db.collection('appdata').findOne({ _id: 'main' });
+    res.json(doc ? doc.data : { members: [], meals: {}, expenses: [] });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch' });
+  }
+});
+
+app.post('/api/data', async (req, res) => {
+  try {
+    await db.collection('appdata').updateOne(
+      { _id: 'main' },
+      { $set: { data: req.body } },
+      { upsert: true }
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save' });
+  }
+});
+
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.listen(PORT, () => {
-  console.log(`✅ Meal Hisab running at http://localhost:${PORT}`);
+  console.log(`✅ Server running at http://localhost:${PORT}`);
 });
